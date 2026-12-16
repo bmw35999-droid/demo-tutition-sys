@@ -1,0 +1,124 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile</title>
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <style>
+        body {
+            background: #111;
+            color: white;
+            font-family: Arial;
+            padding: 30px;
+            text-align: center;
+        }
+
+        input, button {
+            width: 90%;
+            padding: 14px;
+            margin: 10px;
+            border-radius: 10px;
+            border: none;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #2997ff;
+            color: white;
+            font-weight: bold;
+        }
+
+        #profile {
+            margin-top: 30px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>My Profile</h1>
+
+    <div id="form">
+        <input id="first_name" placeholder="First Name">
+        <input id="last_name" placeholder="Last Name">
+
+        <button onclick="saveProfile()">Create Profile</button>
+    </div>
+
+    <div id="profile"></div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+
+        const user = tg.initDataUnsafe.user;
+
+        async function loadProfile() {
+            if (!user) {
+                document.getElementById("profile").innerText =
+                    "Please open this app through Telegram.";
+                return;
+            }
+
+            const response = await fetch(`/profile/${user.id}`);
+            const data = await response.json();
+
+            if (data.first_name) {
+                showProfile(data.first_name, data.last_name);
+            }
+        }
+
+        async function saveProfile() {
+            const first = document.getElementById("first_name").value;
+            const last = document.getElementById("last_name").value;
+
+            if (!first || !last || !user) {
+                alert("Enter your name and surname!");
+                return;
+            }
+
+            const response = await fetch("/profile", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    telegram_id: user.id,
+                    first_name: first,
+                    last_name: last
+                })
+            });
+
+            const result = await response.json();
+
+            if (result.status === "saved") {
+                showProfile(first, last);
+            }
+        }
+
+        function showProfile(first, last) {
+            document.getElementById("form").style.display = "none";
+
+            document.getElementById("profile").innerHTML = `
+                <h2>${first} ${last}</h2>
+                <p>Your profile</p>
+                <button onclick="editProfile()">Edit Profile</button>
+            `;
+        }
+
+        function editProfile() {
+            document.getElementById("form").style.display = "block";
+            document.getElementById("profile").innerHTML = "";
+        }
+
+        loadProfile();
+    </script>
+
+</body>
+</html>
+```
